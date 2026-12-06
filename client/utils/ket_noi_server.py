@@ -4,6 +4,7 @@
 #        Có mutex lock tránh đan xen gói tin và tự động kết nối lại khi mất kết nối.
 # =============================================================================
 
+import json
 import socket
 import threading
 import sys
@@ -65,11 +66,16 @@ class KetNoiServer:
                     return None
 
             goi_bytes = GT.dong_goi_tin(goi_tin)
+            hd = goi_tin.get("hanh_dong", "?")
+            dl_gui = goi_tin.get("du_lieu") or {}
+            dl_an = {k: ("***" if "mat_khau" in k else v) for k, v in dl_gui.items()} if isinstance(dl_gui, dict) else dl_gui
+            print(f"[CLIENT -> SEND] Gói TCP ({len(goi_bytes)} B) -> {hd} | du_lieu={json.dumps(dl_an, ensure_ascii=False)[:160]}")
             for lan in range(2):
                 try:
                     self._socket.sendall(goi_bytes)
                     phan_hoi = GT.giai_goi_tin(self._socket)
                     if phan_hoi is not None:
+                        print(f"[CLIENT <- RECV] Mã {phan_hoi.get('ma')} | {phan_hoi.get('thong_bao', '')}")
                         return phan_hoi
                     print("[CLIENT] ✗ Server đóng kết nối, đang thử kết nối lại...")
                 except (socket.timeout, OSError) as loi:

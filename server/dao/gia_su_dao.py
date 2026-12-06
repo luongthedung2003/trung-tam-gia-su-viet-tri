@@ -1032,6 +1032,13 @@ def lay_noi_dung_minh_chung(ma_minh_chung: int) -> dict | None:
                 if os.path.isfile(duong_dan):
                     with open(duong_dan, "rb") as f:
                         d["du_lieu_base64"] = base64.b64encode(f.read()).decode("ascii")
+                else:
+                    d["tep_bi_thieu"] = True
+                    d["du_lieu_base64"] = ""
+                    d["loi_tep"] = (
+                        f"Không tìm thấy tệp đính kèm '{ten_file}' trong thư mục lưu trữ của Server "
+                        f"(hồ sơ ứng tuyển/minh chứng cũ bị thiếu tệp vật lý)."
+                    )
             for k in ("ngay_tai", "ngay_duyet"):
                 if d.get(k):
                     d[k] = str(d[k])

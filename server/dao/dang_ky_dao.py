@@ -97,6 +97,38 @@ def _mo_ta_tai_khoan_cap(ket_qua_tk: dict) -> str:
     return ("\n" + "\n".join(dong)) if dong else ""
 
 
+def _thong_bao_dao_tao_cho_xep_lop(
+    con_tro,
+    ma_dk: str,
+    ma_hoc_vien: str,
+    ten_hv: str,
+    ma_mon: str,
+    ma_khoi: str,
+    hinh_thuc: str,
+    so_buoi,
+    khung_gio: str | None = None,
+    ma_nhu_cau: str | None = None,
+):
+    """Gửi thông báo tới các tài khoản Phòng Đào tạo khi có hợp đồng mới chờ xếp lớp."""
+    con_tro.execute(
+        "SELECT ma_nguoi_dung FROM tai_khoan_nguoi_dung WHERE vai_tro='dao_tao' AND trang_thai='hoat_dong'"
+    )
+    ds_dt = [r["ma_nguoi_dung"] for r in con_tro.fetchall()]
+    if not ds_dt:
+        return
+    ten_ht = DangKyNhapHoc.HINH_THUC.get(hinh_thuc, hinh_thuc)
+    nguon = f"CSKH đã chốt nhu cầu {ma_nhu_cau}" if ma_nhu_cau else f"CSKH đã xác nhận hợp đồng {ma_dk}"
+    _gui_thong_bao_nhanh(
+        con_tro,
+        None,
+        ds_dt,
+        f"Hợp đồng mới chờ xếp lớp — {ma_dk} ({ma_mon} · {ma_khoi} · {ten_ht})",
+        f"{nguon}: HV {ten_hv} ({ma_hoc_vien}), "
+        f"Môn {ma_mon} · Khối {ma_khoi} · Hình thức: {ten_ht} ({so_buoi}b/tuần), "
+        f"Khung giờ mong muốn: {khung_gio or 'Linh hoạt'}. Vào mục 'Học viên chờ xếp lớp' để tổ chức lớp.",
+    )
+
+
 _DA_KT_COT_DK = False
 
 
@@ -242,17 +274,17 @@ def tao_hop_dong_tu_nhu_cau(du_lieu: dict, ma_nhan_vien: str = None) -> tuple[bo
             (ma_nhu_cau,)
         )
         kq_tk = _cap_tai_khoan_sau_chot_dk(con_tro, nc["ma_phu_huynh"], ma_hoc_vien)
-        con_tro.execute("SELECT ma_nguoi_dung FROM tai_khoan_nguoi_dung WHERE vai_tro='dao_tao' AND trang_thai='hoat_dong'")
-        ds_dt = [r["ma_nguoi_dung"] for r in con_tro.fetchall()]
-        ten_ht = DangKyNhapHoc.HINH_THUC.get(hinh_thuc, hinh_thuc)
-        _gui_thong_bao_nhanh(
+        _thong_bao_dao_tao_cho_xep_lop(
             con_tro,
-            None,
-            ds_dt,
-            f"Hợp đồng mới chờ xếp lớp — {ma_dk} ({nc['ma_mon']} · {nc['ma_khoi']} · {ten_ht})",
-            f"CSKH đã chốt nhu cầu {ma_nhu_cau}: HV {nc['ten_hoc_vien_du_tuyen']} ({ma_hoc_vien}), "
-            f"Môn {nc['ma_mon']} · Khối {nc['ma_khoi']} · Hình thức: {ten_ht} ({so_buoi}b/tuần), "
-            f"Khung giờ mong muốn: {nc.get('khung_gio_mong_muon') or 'Linh hoạt'}. Vào mục 'Học viên chờ xếp lớp' để tổ chức lớp.",
+            ma_dk=ma_dk,
+            ma_hoc_vien=ma_hoc_vien,
+            ten_hv=nc["ten_hoc_vien_du_tuyen"],
+            ma_mon=du_lieu.get("ma_mon") or nc["ma_mon"],
+            ma_khoi=du_lieu.get("ma_khoi") or nc["ma_khoi"],
+            hinh_thuc=hinh_thuc,
+            so_buoi=so_buoi,
+            khung_gio=nc.get("khung_gio_mong_muon"),
+            ma_nhu_cau=ma_nhu_cau,
         )
 
         ket_noi.commit()
@@ -328,7 +360,9 @@ def cap_nhat_trang_thai_dang_ky(ma_dang_ky: str, trang_thai_moi: str) -> tuple[b
     try:
         con_tro = ket_noi.cursor(dictionary=True)
         con_tro.execute(
-            "SELECT dk.trang_thai_hop_dong, dk.ma_hoc_vien, hv.ma_phu_huynh "
+            "SELECT dk.trang_thai_hop_dong, dk.ma_hoc_vien, dk.ma_mon, dk.ma_khoi, "
+            "dk.hinh_thuc_hoc, dk.so_buoi_tuan, dk.khung_gio_mong_muon, dk.ma_nhu_cau, "
+            "hv.ma_phu_huynh, hv.ho_ten_hoc_vien "
             "FROM dang_ky_nhap_hoc dk JOIN hoc_vien hv ON dk.ma_hoc_vien = hv.ma_hoc_vien "
             "WHERE dk.ma_dang_ky = %s",
             (ma_dang_ky,),
@@ -363,6 +397,18 @@ def cap_nhat_trang_thai_dang_ky(ma_dang_ky: str, trang_thai_moi: str) -> tuple[b
                 )
             kq_tk = _cap_tai_khoan_sau_chot_dk(con_tro, dong["ma_phu_huynh"], dong["ma_hoc_vien"])
             bo_sung = _mo_ta_tai_khoan_cap(kq_tk)
+            _thong_bao_dao_tao_cho_xep_lop(
+                con_tro,
+                ma_dk=ma_dang_ky,
+                ma_hoc_vien=dong["ma_hoc_vien"],
+                ten_hv=dong.get("ho_ten_hoc_vien") or dong["ma_hoc_vien"],
+                ma_mon=dong.get("ma_mon") or "",
+                ma_khoi=dong.get("ma_khoi") or "",
+                hinh_thuc=dong.get("hinh_thuc_hoc") or "",
+                so_buoi=dong.get("so_buoi_tuan") or 2,
+                khung_gio=dong.get("khung_gio_mong_muon"),
+                ma_nhu_cau=dong.get("ma_nhu_cau"),
+            )
         elif trang_thai_moi == "da_huy":
             # Nếu học viên không còn hợp đồng hiệu lực hay lớp đang học nào khác -> tạm dừng hồ sơ & khóa TK HV
             con_tro.execute(

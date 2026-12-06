@@ -21,6 +21,7 @@ class PhienDangNhap:
         self.ten_vai_tro: str = ""
         self.trang_thai: str = ""
         self.da_dang_nhap: bool = False
+        self.quyen_ma_tran: dict[str, str] = {}
 
     @classmethod
     def lay_the_hien(cls) -> "PhienDangNhap":
@@ -37,6 +38,7 @@ class PhienDangNhap:
         self.vai_tro        = du_lieu_phan_hoi.get("vai_tro", "")
         self.ten_vai_tro    = du_lieu_phan_hoi.get("ten_vai_tro", "")
         self.trang_thai     = du_lieu_phan_hoi.get("trang_thai", "")
+        self.quyen_ma_tran  = du_lieu_phan_hoi.get("quyen_ma_tran") or {}
         self.da_dang_nhap   = True
 
     def xoa_phien(self):
@@ -46,6 +48,13 @@ class PhienDangNhap:
     def co_quyen(self, *danh_sach_vai_tro: str) -> bool:
         """Kiểm tra vai trò hiện tại có nằm trong danh sách quyền cho phép không."""
         return self.vai_tro in danh_sach_vai_tro
+
+    def co_quyen_chuc_nang(self, yeu_cau) -> bool:
+        """Kiểm tra quyền thực tế theo ma trận phân quyền do Admin cấu hình."""
+        if not self.quyen_ma_tran:
+            return True
+        from common.cau_hinh import du_quyen_ma_tran
+        return du_quyen_ma_tran(self.quyen_ma_tran, yeu_cau)
 
     def __repr__(self):
         return f"<PhienDangNhap {self.ten_dang_nhap} | {self.vai_tro} | Đã đăng nhập: {self.da_dang_nhap}>"

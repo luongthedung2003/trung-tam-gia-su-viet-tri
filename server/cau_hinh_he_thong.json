@@ -1,0 +1,153 @@
+{
+  "ten_trung_tam": "Trung Tâm Gia Sư Việt Trì",
+  "thoi_luong_buoi_chuan_phut": 90,
+  "han_dong_hoc_phi_ngay": 10,
+  "so_lop_toi_da_moi_gia_su": 5,
+  "trong_so_diem_danh_gia": 60,
+  "trong_so_kinh_nghiem": 40,
+  "phan_quyen_vai_tro": {
+    "admin": "Toàn quyền: Quản trị hệ thống, Tuyển sinh & ĐK, Hồ sơ PH & HV, Tuyển dụng & QLGS, Lớp học & xếp lớp, Lịch & buổi học, Phân công GS, Điểm danh & sổ đầu bài, Học phí & công nợ, Thù lao GS, Kết quả & CSAT | Chỉ xem: Điều hành & biểu đồ",
+    "giam_doc": "Phê duyệt: Thù lao GS | Chỉ xem: Điều hành & biểu đồ, Tuyển sinh & ĐK, Hồ sơ PH & HV, Tuyển dụng & QLGS, Lớp học & xếp lớp, Học phí & công nợ, Kết quả & CSAT",
+    "ke_toan": "Toàn quyền: Học phí & công nợ, Thù lao GS | Chỉ xem: Điều hành & biểu đồ, Tuyển sinh & ĐK, Hồ sơ PH & HV, Lớp học & xếp lớp",
+    "cskh": "Toàn quyền: Tuyển sinh & ĐK, Hồ sơ PH & HV | Chỉ xem: Lớp học & xếp lớp",
+    "qlgs": "Toàn quyền: Tuyển dụng & QLGS | Chỉ xem: Phân công GS, Kết quả & CSAT",
+    "dao_tao": "Toàn quyền: Lớp học & xếp lớp, Lịch & buổi học, Phân công GS | Thao tác: Hồ sơ PH & HV, Điểm danh & sổ đầu bài | Chỉ xem: Tuyển sinh & ĐK, Tuyển dụng & QLGS, Kết quả & CSAT",
+    "gia_su": "Toàn quyền: Điểm danh & sổ đầu bài | Phê duyệt: Phân công GS | Thao tác: Tuyển dụng & QLGS | Chỉ xem: Lớp học & xếp lớp, Lịch & buổi học, Thù lao GS, Kết quả & CSAT",
+    "phu_huynh": "Thao tác: Tuyển sinh & ĐK, Kết quả & CSAT | Chỉ xem: Lớp học & xếp lớp, Lịch & buổi học, Điểm danh & sổ đầu bài, Học phí & công nợ",
+    "hoc_vien": "Chỉ xem: Lớp học & xếp lớp, Lịch & buổi học, Điểm danh & sổ đầu bài, Kết quả & CSAT"
+  },
+  "ma_tran_phan_quyen": {
+    "quan_tri_he_thong": {
+      "admin": "FULL",
+      "giam_doc": "NONE",
+      "ke_toan": "NONE",
+      "cskh": "NONE",
+      "qlgs": "NONE",
+      "dao_tao": "NONE",
+      "gia_su": "NONE",
+      "phu_huynh": "NONE",
+      "hoc_vien": "NONE"
+    },
+    "dieu_hanh_bieu_do": {
+      "admin": "VIEW",
+      "giam_doc": "VIEW",
+      "ke_toan": "VIEW",
+      "cskh": "NONE",
+      "qlgs": "NONE",
+      "dao_tao": "NONE",
+      "gia_su": "NONE",
+      "phu_huynh": "NONE",
+      "hoc_vien": "NONE"
+    },
+    "tuyen_sinh_dang_ky": {
+      "admin": "FULL",
+      "giam_doc": "VIEW",
+      "ke_toan": "VIEW",
+      "cskh": "FULL",
+      "qlgs": "NONE",
+      "dao_tao": "VIEW",
+      "gia_su": "NONE",
+      "phu_huynh": "EDIT",
+      "hoc_vien": "NONE"
+    },
+    "ho_so_ph_hv": {
+      "admin": "FULL",
+      "giam_doc": "VIEW",
+      "ke_toan": "VIEW",
+      "cskh": "FULL",
+      "qlgs": "NONE",
+      "dao_tao": "EDIT",
+      "gia_su": "NONE",
+      "phu_huynh": "NONE",
+      "hoc_vien": "NONE"
+    },
+    "tuyen_dung_qlgs": {
+      "admin": "FULL",
+      "giam_doc": "VIEW",
+      "ke_toan": "NONE",
+      "cskh": "NONE",
+      "qlgs": "FULL",
+      "dao_tao": "VIEW",
+      "gia_su": "EDIT",
+      "phu_huynh": "NONE",
+      "hoc_vien": "NONE"
+    },
+    "quan_ly_lop_xep_lop": {
+      "admin": "FULL",
+      "giam_doc": "VIEW",
+      "ke_toan": "VIEW",
+      "cskh": "VIEW",
+      "qlgs": "NONE",
+      "dao_tao": "FULL",
+      "gia_su": "VIEW",
+      "phu_huynh": "VIEW",
+      "hoc_vien": "VIEW"
+    },
+    "lich_buoi_nghi_bu": {
+      "admin": "FULL",
+      "giam_doc": "NONE",
+      "ke_toan": "NONE",
+      "cskh": "NONE",
+      "qlgs": "NONE",
+      "dao_tao": "FULL",
+      "gia_su": "VIEW",
+      "phu_huynh": "VIEW",
+      "hoc_vien": "VIEW"
+    },
+    "phan_cong_gia_su": {
+      "admin": "FULL",
+      "giam_doc": "NONE",
+      "ke_toan": "NONE",
+      "cskh": "NONE",
+      "qlgs": "VIEW",
+      "dao_tao": "FULL",
+      "gia_su": "APPROVE",
+      "phu_huynh": "NONE",
+      "hoc_vien": "NONE"
+    },
+    "diem_danh_so_dau_bai": {
+      "admin": "FULL",
+      "giam_doc": "NONE",
+      "ke_toan": "NONE",
+      "cskh": "NONE",
+      "qlgs": "NONE",
+      "dao_tao": "EDIT",
+      "gia_su": "FULL",
+      "phu_huynh": "VIEW",
+      "hoc_vien": "VIEW"
+    },
+    "hoc_phi_cong_no": {
+      "admin": "FULL",
+      "giam_doc": "VIEW",
+      "ke_toan": "FULL",
+      "cskh": "NONE",
+      "qlgs": "NONE",
+      "dao_tao": "NONE",
+      "gia_su": "NONE",
+      "phu_huynh": "VIEW",
+      "hoc_vien": "NONE"
+    },
+    "thu_lao_gia_su": {
+      "admin": "FULL",
+      "giam_doc": "APPROVE",
+      "ke_toan": "FULL",
+      "cskh": "NONE",
+      "qlgs": "NONE",
+      "dao_tao": "NONE",
+      "gia_su": "VIEW",
+      "phu_huynh": "NONE",
+      "hoc_vien": "NONE"
+    },
+    "theo_doi_ket_qua_csat": {
+      "admin": "FULL",
+      "giam_doc": "VIEW",
+      "ke_toan": "NONE",
+      "cskh": "NONE",
+      "qlgs": "VIEW",
+      "dao_tao": "VIEW",
+      "gia_su": "VIEW",
+      "phu_huynh": "EDIT",
+      "hoc_vien": "VIEW"
+    }
+  }
+}

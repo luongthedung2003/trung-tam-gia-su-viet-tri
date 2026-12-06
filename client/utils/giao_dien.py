@@ -429,3 +429,49 @@ def can_giua_cua_so(cua_so: tk.Toplevel, rong: int | None = None, cao: int | Non
     cua_so.geometry(f"{w}x{h}+{x}+{y}")
     cua_so.minsize(min(w, 360), min(h, 240))
     cua_so.bind("<Escape>", lambda _e: cua_so.destroy())
+
+
+def gan_tooltip(widget: tk.Widget, noi_dung: str):
+    """Hiển thị hộp chú thích gọn nhẹ khi di chuột qua widget."""
+    trang_thai = {"win": None}
+
+    def _hien(_e=None):
+        if trang_thai["win"] is not None or not widget.winfo_exists():
+            return
+        win = tk.Toplevel(widget)
+        win.wm_overrideredirect(True)
+        try:
+            win.attributes("-topmost", True)
+        except tk.TclError:
+            pass
+        khung = tk.Frame(win, bg="#0F172A", padx=10, pady=6, highlightbackground="#334155", highlightthickness=1)
+        khung.pack()
+        tk.Label(
+            khung, text=noi_dung, font=(FONT_CHINH, 9),
+            fg="#F8FAFC", bg="#0F172A", justify=tk.LEFT, wraplength=320,
+        ).pack()
+        win.update_idletasks()
+        x = widget.winfo_rootx()
+        y = widget.winfo_rooty() + widget.winfo_height() + 6
+        scr_w = win.winfo_screenwidth()
+        w = win.winfo_reqwidth()
+        if x + w > scr_w - 12:
+            x = max(8, scr_w - w - 12)
+        win.wm_geometry(f"+{x}+{y}")
+        trang_thai["win"] = win
+
+    def _an(_e=None):
+        win = trang_thai.get("win")
+        trang_thai["win"] = None
+        if win is not None:
+            try:
+                win.destroy()
+            except tk.TclError:
+                pass
+
+    widget.bind("<Enter>", _hien, add="+")
+    widget.bind("<Leave>", _an, add="+")
+    widget.bind("<ButtonPress>", _an, add="+")
+    widget.bind("<Destroy>", _an, add="+")
+    return trang_thai
+

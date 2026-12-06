@@ -9,6 +9,13 @@ import os
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", ".."))
 from common import giao_thuc as GT
+from common.cau_hinh import (
+    DS_CHUC_NANG_MA_TRAN,
+    NHAN_MUC_QUYEN,
+    VAI_TRO_NOI_BO,
+    du_quyen_ma_tran,
+    trich_xuat_quyen_vai_tro,
+)
 from server.utils import quan_ly_phien as QLP
 from server.dao import danh_muc_dao, admin_dao
 from server.controllers.phan_he import (
@@ -19,6 +26,145 @@ from server.controllers.phan_he import (
     tai_chinh_giam_doc_handler,
     admin_ph_hv_handler
 )
+
+_TEN_CHUC_NANG_MAP = dict(DS_CHUC_NANG_MA_TRAN)
+
+# Ánh xạ mỗi Action đã đăng nhập -> (ma_chuc_nang, muc_quyen_toi_thieu) hoặc danh sách lựa chọn OR.
+# Các action nền dùng chung (đăng xuất, đổi MK, thông báo, danh mục tra cứu) không nằm trong bảng này -> luôn cho phép.
+_QUYEN_HANH_DONG = {
+    # 1. Quản trị hệ thống
+    GT.HANH_DONG_LAY_DANH_SACH_TAI_KHOAN: ("quan_tri_he_thong", "VIEW"),
+    GT.HANH_DONG_LAY_THONG_KE_VAI_TRO:    ("quan_tri_he_thong", "VIEW"),
+    GT.HANH_DONG_LAY_NHAT_KY_HE_THONG:    ("quan_tri_he_thong", "VIEW"),
+    GT.HANH_DONG_LAY_CAU_HINH_HE_THONG:   ("quan_tri_he_thong", "VIEW"),
+    GT.HANH_DONG_TAO_TAI_KHOAN:           ("quan_tri_he_thong", "FULL"),
+    GT.HANH_DONG_CAP_NHAT_TAI_KHOAN:      ("quan_tri_he_thong", "FULL"),
+    GT.HANH_DONG_DAT_LAI_MAT_KHAU:        ("quan_tri_he_thong", "FULL"),
+    GT.HANH_DONG_LUU_CAU_HINH_HE_THONG:   ("quan_tri_he_thong", "FULL"),
+
+    # 2. Dashboard điều hành & biểu đồ
+    GT.HANH_DONG_LAY_THONG_KE_DIEU_HANH:  ("dieu_hanh_bieu_do", "VIEW"),
+    GT.HANH_DONG_LAY_BAO_CAO_THU_CHI:     [("dieu_hanh_bieu_do", "VIEW"), ("hoc_phi_cong_no", "VIEW")],
+
+    # 3. Tuyển sinh & Đăng ký
+    GT.HANH_DONG_LAY_DANH_SACH_NHU_CAU:   ("tuyen_sinh_dang_ky", "VIEW"),
+    GT.HANH_DONG_LAY_DANH_SACH_DANG_KY:   ("tuyen_sinh_dang_ky", "VIEW"),
+    GT.HANH_DONG_TAO_NHU_CAU:             ("tuyen_sinh_dang_ky", "EDIT"),
+    GT.HANH_DONG_CAP_NHAT_NHU_CAU:        ("tuyen_sinh_dang_ky", "EDIT"),
+    GT.HANH_DONG_TAO_DANG_KY:             ("tuyen_sinh_dang_ky", "FULL"),
+    GT.HANH_DONG_CAP_NHAT_DANG_KY:        ("tuyen_sinh_dang_ky", "FULL"),
+    GT.HANH_DONG_HOAN_TAT_DANG_KY:        ("tuyen_sinh_dang_ky", "FULL"),
+    GT.HANH_DONG_HUY_DANG_KY:             ("tuyen_sinh_dang_ky", "FULL"),
+
+    # 4. Hồ sơ Phụ huynh & Học viên
+    GT.HANH_DONG_LAY_DANH_SACH_PHU_HUYNH: ("ho_so_ph_hv", "VIEW"),
+    GT.HANH_DONG_LAY_DANH_SACH_HOC_VIEN:  ("ho_so_ph_hv", "VIEW"),
+    GT.HANH_DONG_THEM_HOC_VIEN:           ("ho_so_ph_hv", "EDIT"),
+    GT.HANH_DONG_CAP_NHAT_HOC_VIEN:       ("ho_so_ph_hv", "EDIT"),
+    GT.HANH_DONG_THEM_PHU_HUYNH:          ("ho_so_ph_hv", "FULL"),
+
+    # 5. Tuyển dụng & Quản lý Gia sư
+    GT.HANH_DONG_LAY_DANH_SACH_GIA_SU:    ("tuyen_dung_qlgs", "VIEW"),
+    GT.HANH_DONG_LAY_CHUYEN_MON_GIA_SU:   ("tuyen_dung_qlgs", "VIEW"),
+    GT.HANH_DONG_LAY_MINH_CHUNG_GS:       ("tuyen_dung_qlgs", "VIEW"),
+    GT.HANH_DONG_TAI_NOI_DUNG_MINH_CHUNG: ("tuyen_dung_qlgs", "VIEW"),
+    GT.HANH_DONG_LAY_HIEU_SUAT_GIA_SU:    ("tuyen_dung_qlgs", "VIEW"),
+    GT.HANH_DONG_LAY_HO_SO_CA_NHAN_GS:    ("tuyen_dung_qlgs", "VIEW"),
+    GT.HANH_DONG_LAY_LICH_RANH_GIA_SU:    ("tuyen_dung_qlgs", "VIEW"),
+    GT.HANH_DONG_DE_XUAT_CHUYEN_MON:      ("tuyen_dung_qlgs", "EDIT"),
+    GT.HANH_DONG_DANG_TAI_MINH_CHUNG:     ("tuyen_dung_qlgs", "EDIT"),
+    GT.HANH_DONG_CAP_NHAT_HO_SO_GIA_SU:   ("tuyen_dung_qlgs", "EDIT"),
+    GT.HANH_DONG_CAP_NHAT_LICH_RANH_GS:   ("tuyen_dung_qlgs", "EDIT"),
+    GT.HANH_DONG_THEM_UNG_VIEN_GIA_SU:    ("tuyen_dung_qlgs", "FULL"),
+    GT.HANH_DONG_DUYET_UNG_VIEN_GIA_SU:   ("tuyen_dung_qlgs", "FULL"),
+    GT.HANH_DONG_CAP_NHAT_TRANG_THAI_GS:  ("tuyen_dung_qlgs", "FULL"),
+    GT.HANH_DONG_XAC_NHAN_CHUYEN_MON:     ("tuyen_dung_qlgs", "FULL"),
+    GT.HANH_DONG_XAC_NHAN_BO_SUNG_GS:     ("tuyen_dung_qlgs", "FULL"),
+
+    # 6. Quản lý Lớp học, Danh mục & Xếp lớp
+    GT.HANH_DONG_LAY_DANH_SACH_LOP:       ("quan_ly_lop_xep_lop", "VIEW"),
+    GT.HANH_DONG_LAY_HOC_VIEN_TRONG_LOP:  ("quan_ly_lop_xep_lop", "VIEW"),
+    GT.HANH_DONG_LAY_LOP_CUA_HV:          ("quan_ly_lop_xep_lop", "VIEW"),
+    GT.HANH_DONG_TAO_LOP:                 ("quan_ly_lop_xep_lop", "FULL"),
+    GT.HANH_DONG_CAP_NHAT_LOP:            ("quan_ly_lop_xep_lop", "FULL"),
+    GT.HANH_DONG_CAP_NHAT_THONG_TIN_LOP:  ("quan_ly_lop_xep_lop", "FULL"),
+    GT.HANH_DONG_XEP_HOC_VIEN_VAO_LOP:    ("quan_ly_lop_xep_lop", "FULL"),
+    GT.HANH_DONG_RUT_HOC_VIEN_KHOI_LOP:   ("quan_ly_lop_xep_lop", "FULL"),
+    GT.HANH_DONG_CHUYEN_LOP_HOC_VIEN:     ("quan_ly_lop_xep_lop", "FULL"),
+    GT.HANH_DONG_THEM_MON:                ("quan_ly_lop_xep_lop", "FULL"),
+    GT.HANH_DONG_CAP_NHAT_MON:            ("quan_ly_lop_xep_lop", "FULL"),
+    GT.HANH_DONG_THEM_KHOI:               [("quan_ly_lop_xep_lop", "FULL"), ("hoc_phi_cong_no", "FULL")],
+    GT.HANH_DONG_CAP_NHAT_KHOI:           [("quan_ly_lop_xep_lop", "FULL"), ("hoc_phi_cong_no", "FULL")],
+
+    # 7. Lịch học, Buổi học & Duyệt Nghỉ / Dạy bù
+    GT.HANH_DONG_LAY_LICH_LOP_HOC:        ("lich_buoi_nghi_bu", "VIEW"),
+    GT.HANH_DONG_LAY_DANH_SACH_BUOI_HOC:  ("lich_buoi_nghi_bu", "VIEW"),
+    GT.HANH_DONG_LAY_DE_XUAT_NGHI_BU:     ("lich_buoi_nghi_bu", "VIEW"),
+    GT.HANH_DONG_LAY_THOI_KHOA_BIEU_HV:   ("lich_buoi_nghi_bu", "VIEW"),
+    GT.HANH_DONG_XEP_LICH_LOP:            ("lich_buoi_nghi_bu", "FULL"),
+    GT.HANH_DONG_DIEU_CHINH_LICH_LOP:     ("lich_buoi_nghi_bu", "FULL"),
+    GT.HANH_DONG_XOA_LICH_LOP:            ("lich_buoi_nghi_bu", "FULL"),
+    GT.HANH_DONG_TAO_BUOI_HOC:            ("lich_buoi_nghi_bu", "FULL"),
+    GT.HANH_DONG_SINH_BUOI_HOC_TU_LICH:   ("lich_buoi_nghi_bu", "FULL"),
+    GT.HANH_DONG_XU_LY_NGHI_DAY_BU:       ("lich_buoi_nghi_bu", "FULL"),
+    GT.HANH_DONG_DUYET_DE_XUAT_NGHI_BU:   ("lich_buoi_nghi_bu", "FULL"),
+
+    # 8. Phân công gia sư & Phản hồi nhận lớp
+    GT.HANH_DONG_LAY_PHAN_CONG_GIA_SU:    ("phan_cong_gia_su", "VIEW"),
+    GT.HANH_DONG_PHAN_CONG_GIA_SU:        ("phan_cong_gia_su", "VIEW"),
+    GT.HANH_DONG_PHAN_HOI_DE_XUAT_LOP:    ("phan_cong_gia_su", "APPROVE"),
+    GT.HANH_DONG_TAO_PHAN_CONG_GIA_SU:    ("phan_cong_gia_su", "FULL"),
+    GT.HANH_DONG_XAC_NHAN_PHAN_CONG:      ("phan_cong_gia_su", "FULL"),
+
+    # 9. Điểm danh, Sổ đầu bài & Đề xuất nghỉ/bù
+    GT.HANH_DONG_LAY_DIEM_DANH_BUOI:      ("diem_danh_so_dau_bai", "VIEW"),
+    GT.HANH_DONG_DIEM_DANH:               ("diem_danh_so_dau_bai", "EDIT"),
+    GT.HANH_DONG_XAC_NHAN_BUOI_HOC:       ("diem_danh_so_dau_bai", "EDIT"),
+    GT.HANH_DONG_TAO_DE_XUAT_NGHI_BU:     ("diem_danh_so_dau_bai", "EDIT"),
+    GT.HANH_DONG_HUY_DE_XUAT_NGHI_BU:     ("diem_danh_so_dau_bai", "EDIT"),
+
+    # 10. Học phí & Công nợ
+    GT.HANH_DONG_LAY_DANH_SACH_HOA_DON:   ("hoc_phi_cong_no", "VIEW"),
+    GT.HANH_DONG_LAY_CONG_NO:             ("hoc_phi_cong_no", "VIEW"),
+    GT.HANH_DONG_LAY_LICH_SU_PHIEU_THU:   ("hoc_phi_cong_no", "VIEW"),
+    GT.HANH_DONG_LAY_HOC_PHI_PH:          ("hoc_phi_cong_no", "VIEW"),
+    GT.HANH_DONG_TAO_HOA_DON:             ("hoc_phi_cong_no", "FULL"),
+    GT.HANH_DONG_GHI_NHAN_THANH_TOAN:     ("hoc_phi_cong_no", "FULL"),
+
+    # 11. Thù lao gia sư
+    GT.HANH_DONG_LAY_BANG_LUONG:          ("thu_lao_gia_su", "VIEW"),
+    GT.HANH_DONG_LAY_THU_LAO_CA_NHAN:     ("thu_lao_gia_su", "VIEW"),
+    GT.HANH_DONG_TONG_HOP_BUOI_DAY:       ("thu_lao_gia_su", "VIEW"),
+    GT.HANH_DONG_DUYET_BANG_LUONG:        ("thu_lao_gia_su", "APPROVE"),
+    GT.HANH_DONG_TINH_LUU_BANG_LUONG:     ("thu_lao_gia_su", "FULL"),
+    GT.HANH_DONG_XAC_NHAN_CHI_TRA_LUONG:  ("thu_lao_gia_su", "FULL"),
+    GT.HANH_DONG_CAP_NHAT_DON_GIA_THU_LAO:("thu_lao_gia_su", "FULL"),
+
+    # 12. Theo dõi học tập & Đánh giá CSAT
+    GT.HANH_DONG_XEM_TIEN_DO_HOC_VIEN:    ("theo_doi_ket_qua_csat", "VIEW"),
+    GT.HANH_DONG_LAY_KET_QUA_HOC_TAP_HV:  ("theo_doi_ket_qua_csat", "VIEW"),
+    GT.HANH_DONG_LAY_PHAN_HOI:            ("theo_doi_ket_qua_csat", "VIEW"),
+    GT.HANH_DONG_GUI_PHAN_HOI:            ("theo_doi_ket_qua_csat", "EDIT"),
+}
+
+
+def _kiem_tra_quyen_ma_tran(vai_tro: str, hanh_dong: str) -> str | None:
+    """Trả về thông báo lỗi 403 nếu ma trận phân quyền hiện tại chặn hành động của vai_tro."""
+    yeu_cau = _QUYEN_HANH_DONG.get(hanh_dong)
+    if not yeu_cau:
+        return None
+    cau_hinh = admin_dao.lay_cau_hinh_he_thong()
+    quyen_vt = trich_xuat_quyen_vai_tro(cau_hinh.get("ma_tran_phan_quyen") or {}, vai_tro)
+    if du_quyen_ma_tran(quyen_vt, yeu_cau):
+        return None
+    ma_cn, muc_can = yeu_cau[0] if isinstance(yeu_cau, list) else yeu_cau
+    ten_cn = _TEN_CHUC_NANG_MAP.get(ma_cn, ma_cn)
+    muc_co = quyen_vt.get(ma_cn, "NONE")
+    return (
+        f"Chức năng '{ten_cn}' hiện ở mức '{NHAN_MUC_QUYEN.get(muc_co, muc_co)}' "
+        f"(cần tối thiểu '{NHAN_MUC_QUYEN.get(muc_can, muc_can)}') đối với vai trò '{vai_tro}' "
+        f"theo Ma trận phân quyền."
+    )
 
 
 def xu_ly_goi_tin(goi_tin: dict, dia_chi_ip: str) -> dict:
@@ -71,6 +217,16 @@ def _dieu_phoi_noi_bo(hanh_dong: str, phien_token: str, du_lieu: dict, dia_chi_i
         )
 
     vai_tro = phien["vai_tro"]
+
+    # ── Kiểm tra quyền thực thi theo Ma trận phân quyền động (RBAC) ──
+    loi_quyen = _kiem_tra_quyen_ma_tran(vai_tro, hanh_dong)
+    if loi_quyen:
+        return GT.tao_goi_phan_hoi(GT.MA_KHONG_QUYEN, loi_quyen)
+
+    # Đối với nhân sự nội bộ: khi đã qua cổng Ma trận phân quyền ở trên,
+    # chuẩn hóa vai_tro thực thi để hỗ trợ cấp chéo nghiệp vụ giữa các phòng ban.
+    if vai_tro in VAI_TRO_NOI_BO and hanh_dong != GT.HANH_DONG_LAY_DANH_SACH_NHU_CAU:
+        vai_tro = "admin"
 
     # ── Bảng định tuyến theo phân hệ ──
     if hanh_dong == GT.HANH_DONG_DANG_XUAT:

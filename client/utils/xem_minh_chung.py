@@ -30,7 +30,19 @@ def mo_xem_minh_chung(parent, controller, mc_meta: dict):
     du_lieu = kq["du_lieu"]
     ten_tep = du_lieu.get("ten_tep") or f"minh_chung_{ma_mc}"
     ext = (du_lieu.get("dinh_dang") or os.path.splitext(ten_tep)[1]).lower()
-    raw = base64.b64decode(du_lieu["du_lieu_base64"])
+    b64_str = (du_lieu.get("du_lieu_base64") or "").strip()
+    if not b64_str or b64_str.startswith("FILE:"):
+        messagebox.showerror(
+            "Thiếu tệp trên máy chủ",
+            du_lieu.get("loi_tep") or f"Không tìm thấy dữ liệu của tệp '{ten_tep}' trên máy chủ.",
+            parent=parent,
+        )
+        return
+    try:
+        raw = base64.b64decode(b64_str)
+    except Exception as loi_b64:
+        messagebox.showerror("Lỗi giải mã tệp", f"Không thể đọc dữ liệu tệp '{ten_tep}': {loi_b64}", parent=parent)
+        return
 
     cs = tk.Toplevel(parent)
     cs.title(f"Xem minh chứng — {ten_tep}")

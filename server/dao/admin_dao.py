@@ -3,12 +3,14 @@
 # Mô tả: Truy vấn MySQL cho Tài khoản, Vai trò, Nhật ký hệ thống và Cấu hình.
 # =============================================================================
 
+import copy
 import hashlib
 import json
 import sys
 import os
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", ".."))
+from common.cau_hinh import DS_VAI_TRO_MA_TRAN, MA_TRAN_PHAN_QUYEN_MAC_DINH, tom_tat_pham_vi_tu_ma_tran
 from server.utils.ket_noi_csdl import lay_ket_noi
 from server.dao.danh_muc_dao import sinh_ma_tu_dong
 
@@ -30,7 +32,8 @@ _CAU_HINH_MAC_DINH = {
         "gia_su": "Hồ sơ & lịch khả dụng, phản hồi đề xuất lớp, điểm danh & sổ đầu bài, xem thù lao",
         "phu_huynh": "Theo dõi lớp học, thời khóa biểu, điểm danh, học phí/công nợ và thông báo",
         "hoc_vien": "Xem lớp học, thời khóa biểu, kết quả điểm danh và thông báo"
-    }
+    },
+    "ma_tran_phan_quyen": MA_TRAN_PHAN_QUYEN_MAC_DINH,
 }
 
 
@@ -196,10 +199,14 @@ def lay_thong_ke_vai_tro() -> list[dict]:
         con_tro.execute("SELECT vai_tro, COUNT(*) AS so_luong FROM tai_khoan_nguoi_dung GROUP BY vai_tro")
         dem = {r["vai_tro"]: int(r["so_luong"]) for r in con_tro.fetchall()}
         cau_hinh = lay_cau_hinh_he_thong()
-        quyen_map = cau_hinh.get("phan_quyen_vai_tro", {})
+        ma_tran = cau_hinh.get("ma_tran_phan_quyen") or {}
         return [
-            {"vai_tro": vt, "so_tai_khoan": dem.get(vt, 0), "quyen_han": mota}
-            for vt, mota in quyen_map.items()
+            {
+                "vai_tro": vt,
+                "so_tai_khoan": dem.get(vt, 0),
+                "quyen_han": tom_tat_pham_vi_tu_ma_tran(ma_tran, vt),
+            }
+            for vt, _ten in DS_VAI_TRO_MA_TRAN
         ]
     except Exception as loi:
         print(f"[DAO-Admin] Lỗi lay_thong_ke_vai_tro: {loi}")
@@ -243,10 +250,10 @@ def ghi_nhat_ky(ma_tai_khoan: str, dia_chi_ip: str, hanh_dong: str, ma_trang_tha
         con_tro = ket_noi.cursor()
         con_tro.execute(
             """
-            INSERT INTO nhat_ky_he_thong (ma_tai_khoan, dia_chi_ip, phuong_thuc, duong_dan_api, thiet_bi_user_agent, ma_trang_thai_http, noi_dung_thao_tac)
-            VALUES (%s, %s, 'SOCKET', %s, 'Desktop Client Tkinter TCP/IP', %s, %s)
+            INSERT INTO nhat_ky_he_thong (ma_tai_khoan, dia_chi_ip, giao_thuc, hanh_dong, ung_dung_client, ma_phan_hoi, noi_dung_thao_tac)
+            VALUES (%s, %s, 'TCP/JSON', %s, 'Desktop Client Tkinter TCP/IP', %s, %s)
             """,
-            (ma_tai_khoan or None, dia_chi_ip, f"/tcp/{hanh_dong}", ma_trang_thai, noi_dung[:250])
+            (ma_tai_khoan or None, dia_chi_ip, hanh_dong, ma_trang_thai, noi_dung[:250])
         )
         ket_noi.commit()
     except Exception:
@@ -258,20 +265,32 @@ def ghi_nhat_ky(ma_tai_khoan: str, dia_chi_ip: str, hanh_dong: str, ma_trang_tha
 
 
 def lay_cau_hinh_he_thong() -> dict:
-    """Đọc cấu hình tham số chung & hỗ trợ phân công."""
+    """Đọc cấu hình tham số chung & hỗ trợ phân công (luôn bổ sung khóa mặc định nếu thiếu)."""
+    ket_qua = copy.deepcopy(_CAU_HINH_MAC_DINH)
     if os.path.exists(_DUONG_DAN_CAU_HINH):
         try:
             with open(_DUONG_DAN_CAU_HINH, "r", encoding="utf-8") as f:
-                return json.load(f)
+                du_lieu_tep = json.load(f) or {}
+            for k, v in du_lieu_tep.items():
+                if k in ("phan_quyen_vai_tro", "ma_tran_phan_quyen") and isinstance(v, dict):
+                    ket_qua[k].update(v)
+                else:
+                    ket_qua[k] = v
         except Exception:
             pass
-    return dict(_CAU_HINH_MAC_DINH)
+    return ket_qua
 
 
 def luu_cau_hinh_he_thong(du_lieu: dict) -> tuple[bool, str]:
     """Lưu cấu hình hệ thống."""
     hien_tai = lay_cau_hinh_he_thong()
     hien_tai.update(du_lieu)
+    if "ma_tran_phan_quyen" in du_lieu and isinstance(hien_tai.get("ma_tran_phan_quyen"), dict):
+        mt = hien_tai["ma_tran_phan_quyen"]
+        hien_tai["phan_quyen_vai_tro"] = {
+            vt: tom_tat_pham_vi_tu_ma_tran(mt, vt)
+            for vt, _ten in DS_VAI_TRO_MA_TRAN
+        }
     try:
         with open(_DUONG_DAN_CAU_HINH, "w", encoding="utf-8") as f:
             json.dump(hien_tai, f, ensure_ascii=False, indent=2)

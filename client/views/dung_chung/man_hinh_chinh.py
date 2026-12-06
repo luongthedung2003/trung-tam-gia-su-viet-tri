@@ -11,7 +11,14 @@ import os
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", ".."))
 from common import giao_thuc as GT
-from common.cau_hinh import TEN_UNG_DUNG
+from common.cau_hinh import (
+    MA_TRAN_PHAN_QUYEN_MAC_DINH,
+    TEN_UNG_DUNG,
+    THU_TU_MUC_QUYEN,
+    VAI_TRO_NOI_BO,
+    du_quyen_ma_tran,
+    trich_xuat_quyen_vai_tro,
+)
 from client.models.phien_dang_nhap import PhienDangNhap
 from client.utils import giao_dien as GD
 from client.utils.bieu_tuong import lay_icon
@@ -28,11 +35,43 @@ class ManHinhChinh:
         "admin": [
             "Tổng quan",
             ("Quản trị hệ thống", ["Tài khoản", "Vai trò & phân quyền", "Nhật ký hệ thống", "Cấu hình hệ thống"]),
+            ("Điều hành & Thống kê", [
+                "Dashboard điều hành",
+                "Biểu đồ Học viên theo Khối",
+                "Biểu đồ Gia sư theo Trình độ",
+                "Biểu đồ Lớp học theo Môn",
+                "Biểu đồ Hoạt động giảng dạy",
+                "Biểu đồ Học phí & Công nợ",
+                "Biểu đồ Thù lao gia sư",
+                "Biểu đồ Hiệu suất Gia sư",
+                "Biểu đồ Tình hình phân công",
+            ]),
+            ("Tuyển sinh & CSKH", ["Danh sách nhu cầu", "Thêm nhu cầu mới", "Xác nhận đăng ký", "Hồ sơ phụ huynh & HV"]),
+            ("Đào tạo & Lớp học", [
+                "Học viên", "Khối / Cấp độ", "Môn học",
+                "Học viên chờ xếp lớp", "Lớp học", "Học viên trong lớp", "Thay đổi lớp",
+                "Lịch học cố định & Phòng học", "Buổi học & Nghỉ / Dạy bù", "Yêu cầu nghỉ / dạy bù",
+                "Theo dõi học tập", "Thông báo học tập", "Lịch khả dụng", "Phân công gia sư",
+            ]),
+            ("Quản lý Gia sư", ["Ứng viên gia sư", "Hồ sơ gia sư", "Chuyên môn gia sư", "Hiệu suất gia sư"]),
+            ("Tài chính & Kế toán", [
+                "Khoản phải thu & Phiếu thu", "Lịch sử thanh toán", "Quản lý mức học phí", "Công nợ",
+                "Tổng hợp & Tính thù lao", "Lịch sử chi trả & Thanh toán", "Đơn giá thù lao theo lớp", "Đối soát Thu - Chi",
+            ]),
         ],
         "giam_doc": [
             "Tổng quan",
             "Dashboard điều hành",
-            "Thống kê & biểu đồ quản trị",
+            ("Thống kê & biểu đồ quản trị", [
+                "Biểu đồ Học viên theo Khối",
+                "Biểu đồ Gia sư theo Trình độ",
+                "Biểu đồ Lớp học theo Môn",
+                "Biểu đồ Hoạt động giảng dạy",
+                "Biểu đồ Học phí & Công nợ",
+                "Biểu đồ Thù lao gia sư",
+                "Biểu đồ Hiệu suất Gia sư",
+                "Biểu đồ Tình hình phân công",
+            ]),
         ],
         "cskh": [
             "Tổng quan",
@@ -98,15 +137,90 @@ class ManHinhChinh:
         for vt, ds in CAU_TRUC_MENU_THEO_VAI_TRO.items()
     }
 
+    MENU_TO_CHUC_NANG = {
+        "Tài khoản": ("quan_tri_he_thong", "VIEW"),
+        "Vai trò & phân quyền": ("quan_tri_he_thong", "VIEW"),
+        "Nhật ký hệ thống": ("quan_tri_he_thong", "VIEW"),
+        "Cấu hình hệ thống": ("quan_tri_he_thong", "VIEW"),
+        "Dashboard điều hành": ("dieu_hanh_bieu_do", "VIEW"),
+        "Biểu đồ Học viên theo Khối": ("dieu_hanh_bieu_do", "VIEW"),
+        "Biểu đồ Gia sư theo Trình độ": ("dieu_hanh_bieu_do", "VIEW"),
+        "Biểu đồ Lớp học theo Môn": ("dieu_hanh_bieu_do", "VIEW"),
+        "Biểu đồ Hoạt động giảng dạy": ("dieu_hanh_bieu_do", "VIEW"),
+        "Biểu đồ Học phí & Công nợ": ("dieu_hanh_bieu_do", "VIEW"),
+        "Biểu đồ Thù lao gia sư": ("dieu_hanh_bieu_do", "VIEW"),
+        "Biểu đồ Hiệu suất Gia sư": ("dieu_hanh_bieu_do", "VIEW"),
+        "Biểu đồ Tình hình phân công": ("dieu_hanh_bieu_do", "VIEW"),
+        "Danh sách nhu cầu": ("tuyen_sinh_dang_ky", "VIEW"),
+        "Thêm nhu cầu mới": ("tuyen_sinh_dang_ky", "EDIT"),
+        "Xác nhận đăng ký": ("tuyen_sinh_dang_ky", "VIEW"),
+        "Tuyển sinh & Gửi nhu cầu": ("tuyen_sinh_dang_ky", "VIEW"),
+        "Hồ sơ phụ huynh & HV": ("ho_so_ph_hv", "VIEW"),
+        "Học viên": ("ho_so_ph_hv", "VIEW"),
+        "Ứng viên gia sư": ("tuyen_dung_qlgs", "VIEW"),
+        "Hồ sơ gia sư": ("tuyen_dung_qlgs", "VIEW"),
+        "Chuyên môn gia sư": ("tuyen_dung_qlgs", "VIEW"),
+        "Hiệu suất gia sư": ("tuyen_dung_qlgs", "VIEW"),
+        "Lịch khả dụng": ("tuyen_dung_qlgs", "VIEW"),
+        "Thông tin cá nhân": ("tuyen_dung_qlgs", "VIEW"),
+        "Cập nhật / Bổ sung hồ sơ": ("tuyen_dung_qlgs", "VIEW"),
+        "Lịch khả dụng của tôi": ("tuyen_dung_qlgs", "VIEW"),
+        "Hiệu suất của tôi": ("tuyen_dung_qlgs", "VIEW"),
+        "Khối / Cấp độ": ("quan_ly_lop_xep_lop", "VIEW"),
+        "Môn học": ("quan_ly_lop_xep_lop", "VIEW"),
+        "Học viên chờ xếp lớp": ("quan_ly_lop_xep_lop", "VIEW"),
+        "Lớp học": ("quan_ly_lop_xep_lop", "VIEW"),
+        "Học viên trong lớp": ("quan_ly_lop_xep_lop", "VIEW"),
+        "Thay đổi lớp": ("quan_ly_lop_xep_lop", "VIEW"),
+        "Lớp của tôi": ("quan_ly_lop_xep_lop", "VIEW"),
+        "Lớp học của học viên": ("quan_ly_lop_xep_lop", "VIEW"),
+        "Lớp học của tôi": ("quan_ly_lop_xep_lop", "VIEW"),
+        "Lịch học cố định & Phòng học": ("lich_buoi_nghi_bu", "VIEW"),
+        "Buổi học & Nghỉ / Dạy bù": ("lich_buoi_nghi_bu", "VIEW"),
+        "Yêu cầu nghỉ / dạy bù": ("lich_buoi_nghi_bu", "VIEW"),
+        "Lịch dạy theo tuần": ("lich_buoi_nghi_bu", "VIEW"),
+        "Lịch nghỉ / Dạy bù": ("lich_buoi_nghi_bu", "VIEW"),
+        "Thời khóa biểu": ("lich_buoi_nghi_bu", "VIEW"),
+        "Phân công gia sư": ("phan_cong_gia_su", "VIEW"),
+        "Đề xuất nhận lớp": ("phan_cong_gia_su", "VIEW"),
+        "Buổi dạy & Điểm danh": ("diem_danh_so_dau_bai", "VIEW"),
+        "Khoản phải thu & Phiếu thu": ("hoc_phi_cong_no", "VIEW"),
+        "Lịch sử thanh toán": ("hoc_phi_cong_no", "VIEW"),
+        "Quản lý mức học phí": ("hoc_phi_cong_no", "VIEW"),
+        "Công nợ": ("hoc_phi_cong_no", "VIEW"),
+        "Khoản phải đóng & Công nợ": ("hoc_phi_cong_no", "VIEW"),
+        "Tổng hợp & Tính thù lao": ("thu_lao_gia_su", "VIEW"),
+        "Lịch sử chi trả & Thanh toán": ("thu_lao_gia_su", "VIEW"),
+        "Đơn giá thù lao theo lớp": ("thu_lao_gia_su", "VIEW"),
+        "Thù lao": ("thu_lao_gia_su", "VIEW"),
+        "Đối soát Thu - Chi": ("hoc_phi_cong_no", "VIEW"),
+        "Theo dõi học tập": ("theo_doi_ket_qua_csat", "VIEW"),
+        "Thông báo học tập": ("theo_doi_ket_qua_csat", "VIEW"),
+        "Kết quả học tập": ("theo_doi_ket_qua_csat", "VIEW"),
+    }
+
     ICON_MENU = {
         "Tổng quan":                            "home",
         "Quản trị hệ thống":                    "settings",
+        "Điều hành & Thống kê":                 "chart",
+        "Tuyển sinh & CSKH":                    "plus_circle",
+        "Đào tạo & Lớp học":                    "graduation",
+        "Quản lý Gia sư":                       "award",
+        "Tài chính & Kế toán":                  "wallet",
         "Tài khoản":                            "lock",
         "Vai trò & phân quyền":                 "shield",
         "Nhật ký hệ thống":                     "clipboard",
         "Cấu hình hệ thống":                    "settings",
         "Dashboard điều hành":                  "chart",
         "Thống kê & biểu đồ quản trị":          "activity",
+        "Biểu đồ Học viên theo Khối":           "users",
+        "Biểu đồ Gia sư theo Trình độ":         "user",
+        "Biểu đồ Lớp học theo Môn":             "book",
+        "Biểu đồ Hoạt động giảng dạy":          "calendar",
+        "Biểu đồ Học phí & Công nợ":            "wallet",
+        "Biểu đồ Thù lao gia sư":               "award",
+        "Biểu đồ Hiệu suất Gia sư":             "activity",
+        "Biểu đồ Tình hình phân công":          "user_plus",
         "Tiếp nhận nhu cầu học":                "plus_circle",
         "Danh sách nhu cầu":                    "clipboard",
         "Thêm nhu cầu mới":                     "plus",
@@ -320,11 +434,11 @@ class ManHinhChinh:
         _gan_cuon_cho(cv_menu)
         _gan_cuon_cho(khung_ds_menu)
 
-        cau_truc = self.CAU_TRUC_MENU_THEO_VAI_TRO.get(self._phien.vai_tro, ["Tổng quan"])
+        cau_truc = self._xay_dung_cau_truc_menu_hien_thi()
         for muc in cau_truc:
             if isinstance(muc, tuple):
-                ten_nhom, ds_con = muc
-                icon_nhom = self.ICON_MENU.get(ten_nhom, "grid")
+                ten_nhom, ds_con_hop_le = muc
+                icon_nhom = self.ICON_MENU.get(ten_nhom.replace(" (Cấp thêm)", ""), "grid")
                 ico_nhom = lay_icon(icon_nhom, size=16, mau="#334155")
                 ico_nhom_active = lay_icon(icon_nhom, size=16, mau=GD.MAU_TIM_CHINH)
 
@@ -349,8 +463,10 @@ class ManHinhChinh:
                 nut_nhom.pack(side=tk.LEFT, fill=tk.X, expand=True)
                 _gan_cuon_cho(nut_nhom)
 
+                mac_dinh_mo = (self._phien.vai_tro != "admin") or (ten_nhom == "Quản trị hệ thống")
+
                 lbl_mui_ten = tk.Label(
-                    khung_nhom, text="▾", font=(GD.FONT_CHINH, 9, "bold"),
+                    khung_nhom, text="▾" if mac_dinh_mo else "▸", font=(GD.FONT_CHINH, 9, "bold"),
                     fg=GD.MAU_CHU_PHU, bg=GD.MAU_SIDEBAR, padx=8, cursor="hand2"
                 )
                 lbl_mui_ten.pack(side=tk.RIGHT, fill=tk.Y)
@@ -359,7 +475,8 @@ class ManHinhChinh:
 
                 # Khung chứa các menu con lùi vào 1 cấp với vạch dọc dẫn hướng
                 khung_con_ngoai = tk.Frame(khung_ds_menu, bg=GD.MAU_SIDEBAR)
-                khung_con_ngoai.pack(fill=tk.X, padx=(22, 10), pady=(0, 4))
+                if mac_dinh_mo:
+                    khung_con_ngoai.pack(fill=tk.X, padx=(22, 10), pady=(0, 4))
                 _gan_cuon_cho(khung_con_ngoai)
 
                 vach_doc = tk.Frame(khung_con_ngoai, bg="#CBD5E1", width=2)
@@ -374,10 +491,10 @@ class ManHinhChinh:
                     "nut": nut_nhom,
                     "mui_ten": lbl_mui_ten,
                     "khung_con": khung_con_ngoai,
-                    "mo": True,
+                    "mo": mac_dinh_mo,
                 }
 
-                for ten_con in ds_con:
+                for ten_con in ds_con_hop_le:
                     self._nhom_cha_map[ten_con] = ten_nhom
                     self._tao_nut_menu_item(khung_ds_con, ten_con, cap_con=True, cuon_fn=_gan_cuon_cho)
             else:
@@ -389,6 +506,57 @@ class ManHinhChinh:
         self._vung_noi_dung = self._khung_cuon_nd.noi_dung
 
         self._hien_thi_noi_dung("Tổng quan")
+
+    def _co_quyen_cap_cheo_menu(self, ten_menu: str, quyen_mac_dinh: dict[str, str]) -> bool:
+        """Chỉ hiện thêm menu cấp chéo cho nhân sự nội bộ khi Admin cấp quyền cao hơn mặc định."""
+        yeu_cau = self.MENU_TO_CHUC_NANG.get(ten_menu)
+        if not yeu_cau or not self._phien.co_quyen_chuc_nang(yeu_cau):
+            return False
+        cac_lua_chon = yeu_cau if isinstance(yeu_cau, list) else [yeu_cau]
+        for ma_cn, _muc in cac_lua_chon:
+            cap_co = THU_TU_MUC_QUYEN.get((self._phien.quyen_ma_tran or {}).get(ma_cn, "NONE"), 0)
+            cap_md = THU_TU_MUC_QUYEN.get(quyen_mac_dinh.get(ma_cn, "NONE"), 0)
+            if cap_co > cap_md:
+                return True
+        return False
+
+    def _xay_dung_cau_truc_menu_hien_thi(self) -> list:
+        """Lọc menu gốc theo ma trận và tự động bổ sung nhóm menu được Admin cấp chéo."""
+        vai_tro = self._phien.vai_tro
+        cau_truc_goc = self.CAU_TRUC_MENU_THEO_VAI_TRO.get(vai_tro, ["Tổng quan"])
+        ket_qua = []
+        da_co: set[str] = set()
+
+        for muc in cau_truc_goc:
+            if isinstance(muc, tuple):
+                ten_nhom, ds_con = muc
+                ds_con_hop_le = [
+                    ten_con for ten_con in ds_con
+                    if self._phien.co_quyen_chuc_nang(self.MENU_TO_CHUC_NANG.get(ten_con))
+                ]
+                if ds_con_hop_le:
+                    ket_qua.append((ten_nhom, ds_con_hop_le))
+                    da_co.update(ds_con_hop_le)
+            else:
+                if self._phien.co_quyen_chuc_nang(self.MENU_TO_CHUC_NANG.get(muc)):
+                    ket_qua.append(muc)
+                    da_co.add(muc)
+
+        if vai_tro in VAI_TRO_NOI_BO and vai_tro != "admin" and self._phien.quyen_ma_tran:
+            quyen_md = trich_xuat_quyen_vai_tro(MA_TRAN_PHAN_QUYEN_MAC_DINH, vai_tro)
+            for muc in self.CAU_TRUC_MENU_THEO_VAI_TRO.get("admin", []):
+                if not isinstance(muc, tuple):
+                    continue
+                ten_nhom, ds_con = muc
+                ds_bo_sung = [
+                    ten_con for ten_con in ds_con
+                    if ten_con not in da_co and self._co_quyen_cap_cheo_menu(ten_con, quyen_md)
+                ]
+                if ds_bo_sung:
+                    ket_qua.append((f"{ten_nhom} (Cấp thêm)", ds_bo_sung))
+                    da_co.update(ds_bo_sung)
+
+        return ket_qua
 
     def _tao_nut_menu_item(self, cha: tk.Frame, ten_menu: str, cap_con: bool, cuon_fn: callable):
         """Tạo nút menu cấp 1 hoặc cấp 2 (lùi vào 1 cấp rõ ràng)."""
@@ -488,73 +656,14 @@ class ManHinhChinh:
                 )
 
     def _hien_thi_chao_mung(self):
-        """Trang Tổng quan dạng Dashboard Cards sáng đẹp."""
-        tk.Label(
+        """Trang Tổng quan chuyên biệt theo vai trò với số liệu thực tế & lối tắt nhanh."""
+        from client.views.dung_chung.man_hinh_tong_quan import ManHinhTongQuan
+        ManHinhTongQuan(
             self._vung_noi_dung,
-            text=f"Xin chào, {self._phien.ten_dang_nhap}!",
-            font=(GD.FONT_CHINH, 20, "bold"),
-            fg=GD.MAU_CHU_CHINH, bg=GD.MAU_NEN
-        ).pack(anchor=tk.W, pady=(2, 2))
-
-        tk.Label(
-            self._vung_noi_dung,
-            text=f"Bảng điều khiển dành cho {self._phien.ten_vai_tro} — Hệ thống Client-Server TCP/IP",
-            font=(GD.FONT_CHINH, 10),
-            fg=GD.MAU_CHU_PHU, bg=GD.MAU_NEN
-        ).pack(anchor=tk.W, pady=(0, 18))
-
-        khung_the = tk.Frame(self._vung_noi_dung, bg=GD.MAU_NEN)
-        khung_the.pack(fill=tk.X, pady=(0, 18))
-
-        cac_the = [
-            ("graduation", "Vai trò hiện tại", self._phien.ten_vai_tro, "#5B21B6", "#EDE9FE"),
-            ("server",     "Giao thức mạng",   "TCP Socket (MVC)",      "#0369A1", "#E0F2FE"),
-            ("shield",     "Phiên làm việc",   "Đã xác thực phiên",     "#BE185D", "#FCE7F3"),
-            ("database",   "Cơ sở dữ liệu",    "MySQL 25 bảng 3NF",     "#B45309", "#FEF3C7"),
-        ]
-        for idx, (ico_key, tieu_de, gia_tri, mau_nhan, mau_badge) in enumerate(cac_the):
-            padx_right = 0 if idx == len(cac_the) - 1 else 14
-            the = tk.Frame(khung_the, bg=GD.MAU_CARD, highlightbackground=GD.MAU_VIEN, highlightthickness=1)
-            the.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=(0, padx_right))
-
-            tk.Frame(the, bg=mau_nhan, width=4).pack(side=tk.LEFT, fill=tk.Y)
-            noi_dung = tk.Frame(the, bg=GD.MAU_CARD, padx=18, pady=16)
-            noi_dung.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
-
-            badge = tk.Frame(noi_dung, bg=mau_badge, padx=8, pady=8)
-            badge.pack(anchor=tk.W)
-            ico = lay_icon(ico_key, size=20, mau=mau_nhan)
-            lbl_i = tk.Label(badge, image=ico, bg=mau_badge)
-            lbl_i._icon_ref = ico
-            lbl_i.pack()
-
-            tk.Label(noi_dung, text=tieu_de, font=(GD.FONT_CHINH, 9), fg=GD.MAU_CHU_PHU, bg=GD.MAU_CARD).pack(anchor=tk.W, pady=(10, 2))
-            tk.Label(noi_dung, text=gia_tri, font=(GD.FONT_CHINH, 13, "bold"), fg=GD.MAU_CHU_CHINH, bg=GD.MAU_CARD).pack(anchor=tk.W)
-
-        the_huong_dan = tk.Frame(self._vung_noi_dung, bg=GD.MAU_CARD, padx=24, pady=20,
-                                 highlightbackground=GD.MAU_VIEN, highlightthickness=1)
-        the_huong_dan.pack(fill=tk.BOTH, expand=True)
-
-        hang_td = tk.Frame(the_huong_dan, bg=GD.MAU_CARD)
-        hang_td.pack(anchor=tk.W, pady=(0, 12))
-        ico_pin = lay_icon("pin", size=18, mau=GD.MAU_TIM_CHINH)
-        lbl_pin = tk.Label(hang_td, image=ico_pin, bg=GD.MAU_CARD)
-        lbl_pin._icon_ref = ico_pin
-        lbl_pin.pack(side=tk.LEFT, padx=(0, 8))
-        tk.Label(
-            hang_td, text="Hướng dẫn thao tác nhanh",
-            font=(GD.FONT_CHINH, 13, "bold"), fg=GD.MAU_CHU_CHINH, bg=GD.MAU_CARD
-        ).pack(side=tk.LEFT)
-
-        tk.Label(
-            the_huong_dan,
-            text="• Chọn các chức năng ở thanh Menu bên trái để làm việc theo đúng phân quyền vai trò.\n"
-                 "• Mọi dữ liệu thêm, sửa, xem đều được đóng gói JSON qua Socket TCP/IP gửi lên Server xử lý và lưu MySQL.\n"
-                 "• Các màn hình Lịch học, Lịch dạy và Lịch khả dụng hỗ trợ điều hướng tuần và nhấp trực tiếp vào từng ô ca học.",
-            font=(GD.FONT_CHINH, 10),
-            fg=GD.MAU_CHU_PHU, bg=GD.MAU_CARD,
-            justify=tk.LEFT
-        ).pack(anchor=tk.W)
+            self._ket_noi,
+            chuyen_menu=self._hien_thi_noi_dung,
+            mo_thong_bao=self._mo_trung_tam_thong_bao,
+        )
 
     def _hien_thi_noi_dung(self, ten_menu: str):
         """Điều hướng đến màn hình chức năng tương ứng."""
@@ -637,19 +746,15 @@ class ManHinhChinh:
         elif ten_menu == "Khoản phải đóng & Công nợ":
             self._tai_man_hinh_hoc_phi_ph(muc=0)
         elif ten_menu == "Lịch sử thanh toán":
-            if self._phien.vai_tro == "ke_toan":
-                self._tai_man_hinh_hoc_phi_kt(muc=1)
-            elif self._phien.vai_tro == "phu_huynh":
+            if self._phien.vai_tro == "phu_huynh":
                 self._tai_man_hinh_hoc_phi_ph(muc=1)
             else:
-                self._tai_man_hinh_mac_dinh(ten_menu)
+                self._tai_man_hinh_hoc_phi_kt(muc=1)
         elif ten_menu == "Học phí":
-            if self._phien.vai_tro == "ke_toan":
-                self._tai_man_hinh_hoc_phi_kt()
-            elif self._phien.vai_tro == "phu_huynh":
+            if self._phien.vai_tro == "phu_huynh":
                 self._tai_man_hinh_hoc_phi_ph()
             else:
-                self._tai_man_hinh_mac_dinh(ten_menu)
+                self._tai_man_hinh_hoc_phi_kt()
         elif ten_menu == "Công nợ":
             self._tai_man_hinh_cong_no_kt()
         elif ten_menu == "Tổng hợp & Tính thù lao":
@@ -665,7 +770,28 @@ class ManHinhChinh:
         elif ten_menu == "Dashboard điều hành":
             self._tai_man_hinh_dashboard_gd()
         elif ten_menu == "Thống kê & biểu đồ quản trị":
-            self._tai_man_hinh_bieu_do_gd()
+            self._tai_man_hinh_bieu_do_gd(0)
+        elif ten_menu in (
+            "Biểu đồ Học viên theo Khối",
+            "Biểu đồ Gia sư theo Trình độ",
+            "Biểu đồ Lớp học theo Môn",
+            "Biểu đồ Hoạt động giảng dạy",
+            "Biểu đồ Học phí & Công nợ",
+            "Biểu đồ Thù lao gia sư",
+            "Biểu đồ Hiệu suất Gia sư",
+            "Biểu đồ Tình hình phân công",
+        ):
+            ds_bd = [
+                "Biểu đồ Học viên theo Khối",
+                "Biểu đồ Gia sư theo Trình độ",
+                "Biểu đồ Lớp học theo Môn",
+                "Biểu đồ Hoạt động giảng dạy",
+                "Biểu đồ Học phí & Công nợ",
+                "Biểu đồ Thù lao gia sư",
+                "Biểu đồ Hiệu suất Gia sư",
+                "Biểu đồ Tình hình phân công",
+            ]
+            self._tai_man_hinh_bieu_do_gd(ds_bd.index(ten_menu))
         elif ten_menu == "Tài khoản":
             self._tai_man_hinh_tai_khoan_admin()
         elif ten_menu == "Vai trò & phân quyền":
@@ -886,9 +1012,9 @@ class ManHinhChinh:
         from client.views.giam_doc.man_hinh_dieu_hanh import ManHinhDashboardDieuHanh
         ManHinhDashboardDieuHanh(self._vung_noi_dung, self._ket_noi).tai_du_lieu()
 
-    def _tai_man_hinh_bieu_do_gd(self):
+    def _tai_man_hinh_bieu_do_gd(self, chi_muc: int = 0):
         from client.views.giam_doc.man_hinh_dieu_hanh import ManHinhBieuDoQuanTri
-        ManHinhBieuDoQuanTri(self._vung_noi_dung, self._ket_noi).tai_du_lieu()
+        ManHinhBieuDoQuanTri(self._vung_noi_dung, self._ket_noi, chi_muc_bieu_do=chi_muc).tai_du_lieu()
 
     def _tai_man_hinh_tai_khoan_admin(self):
         from client.views.admin.man_hinh_admin import ManHinhTaiKhoan

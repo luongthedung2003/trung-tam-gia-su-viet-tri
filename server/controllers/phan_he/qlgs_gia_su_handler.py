@@ -109,6 +109,11 @@ def lay_noi_dung_minh_chung(du_lieu: dict) -> dict:
     mc = gia_su_dao.lay_noi_dung_minh_chung(int(du_lieu["ma_minh_chung"]))
     if not mc:
         return GT.tao_goi_phan_hoi(GT.MA_KHONG_TIM_THAY, "Không tìm thấy tệp minh chứng.")
+    if mc.get("tep_bi_thieu"):
+        return GT.tao_goi_phan_hoi(
+            GT.MA_KHONG_TIM_THAY,
+            mc.get("loi_tep") or "Tệp minh chứng không còn tồn tại trên máy chủ.",
+        )
     return GT.tao_goi_phan_hoi(GT.MA_THANH_CONG, "Tải nội dung tệp thành công.", du_lieu=mc)
 
 

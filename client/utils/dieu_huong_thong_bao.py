@@ -35,6 +35,8 @@ def xac_dinh_menu_tu_thong_bao(tb: dict, vai_tro: str) -> str:
         return "Hồ sơ gia sư"
 
     if vai_tro == "dao_tao":
+        if any(k in van_ban for k in ("chờ xếp lớp", "hợp đồng mới", "tổ chức lớp", "xếp lớp")):
+            return "Học viên chờ xếp lớp"
         if any(k in van_ban for k in ("báo bận", "đề xuất dạy bù", "xin nghỉ")):
             return "Yêu cầu nghỉ / dạy bù"
         if any(k in van_ban for k in ("buổi học", "dạy bù", "lịch học")):

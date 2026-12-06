@@ -83,7 +83,7 @@ def _vong_lap_chap_nhan_ket_noi():
             ten_thread = f"Thread-Client-{so_luong_client}"
             thread_client = threading.Thread(
                 target=phuc_vu_client,
-                args=(ket_noi_client, dia_chi_client, _cap_nhat_dashboard),
+                args=(ket_noi_client, dia_chi_client, _cap_nhat_dashboard, _ghi_log_dashboard),
                 name=ten_thread,
                 daemon=True
             )
@@ -124,6 +124,12 @@ def _cap_nhat_dashboard():
     """Callback: cập nhật bảng danh sách Client trên Dashboard."""
     if _dashboard:
         _dashboard.cap_nhat_danh_sach_client(lay_danh_sach_client())
+
+
+def _ghi_log_dashboard(thong_diep: str, loai: str = "INFO"):
+    """Callback: đổ chi tiết nhật ký gói tin TCP lên Dashboard Server Monitor."""
+    if _dashboard:
+        _dashboard.ghi_log(thong_diep, loai)
 
 
 def chay_ung_dung():

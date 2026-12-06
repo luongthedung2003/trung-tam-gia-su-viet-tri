@@ -7,8 +7,9 @@ import os
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", ".."))
 from common import giao_thuc as GT
+from common.cau_hinh import trich_xuat_quyen_vai_tro
 from server.utils import quan_ly_phien as QLP
-from server.dao import tai_khoan_dao
+from server.dao import tai_khoan_dao, admin_dao
 
 
 def xu_ly_dang_nhap(du_lieu: dict, dia_chi_ip: str) -> dict:
@@ -27,12 +28,15 @@ def xu_ly_dang_nhap(du_lieu: dict, dia_chi_ip: str) -> dict:
         return GT.tao_goi_phan_hoi(GT.MA_KHONG_QUYEN, "Tài khoản đang bị tạm khóa hoặc chưa kích hoạt.")
 
     token = QLP.tao_phien(tai_khoan.ma_nguoi_dung, tai_khoan.vai_tro, dia_chi_ip)
+    cau_hinh = admin_dao.lay_cau_hinh_he_thong()
+    quyen_mt = trich_xuat_quyen_vai_tro(cau_hinh.get("ma_tran_phan_quyen") or {}, tai_khoan.vai_tro)
     return GT.tao_goi_phan_hoi(
         GT.MA_THANH_CONG,
         f"Đăng nhập thành công. Chào mừng {tai_khoan.ten_dang_nhap}!",
         du_lieu={
             **tai_khoan.thanh_dict(),
-            "phien_token": token
+            "phien_token": token,
+            "quyen_ma_tran": quyen_mt,
         }
     )
 
